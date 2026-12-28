@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Health of one edge component. Problems are short codes, never free text or values.",
+  "properties": {
+    "component": {
+      "pattern": "^[a-z0-9-]{1,32}$",
+      "title": "Component",
+      "type": "string"
+    },
+    "problems": {
+      "default": [],
+      "items": {
+        "pattern": "^[a-z0-9_]{1,64}$",
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Problems",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "online",
+        "degraded",
+        "offline"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "ts": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ts"
+    }
+  },
+  "required": [
+    "component",
+    "status"
+  ],
+  "title": "Health",
+  "type": "object"
+}

@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Dev overlay (make dev-up): simulated cameras, and the broker and Stream Manager reachable on
+# 127.0.0.1 for spikes and integration tests. Never use in production.
+# Needs make dev-secrets.
+
+x-dev-hardening: &dev-hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  user: "65534:65534"
+  restart: unless-stopped
+
+x-feeder: &feeder
+  image: ${FFMPEG_IMAGE:?set FFMPEG_IMAGE in .env}
+  <<: *dev-hardening
+  tmpfs: [/tmp]
+  depends_on: [rtsp-sim]
+  networks: [camera-net]
+
+services:
+  mqtt-broker:
+    ports: ["127.0.0.1:1883:1883"]
+    networks: [edge-internal, dev-host]
+
+  stream-manager:
+    ports: ["127.0.0.1:8080:8080"]
+
+  rtsp-sim:
+    image: ${MEDIAMTX_IMAGE:?set MEDIAMTX_IMAGE in .env}
+    <<: *dev-hardening
+    volumes:
+      - ./secrets/rtsp-sim/mediamtx.yml:/mediamtx.yml:ro
+    networks: [camera-net]
+
+  # One feeder per camera: a stall in a shared process would make Stream Manager reject streams.
+  rtsp-feed-open:
+    <<: *feeder
+    command: >-
+      -nostdin -loglevel warning -re -f lavfi -i testsrc2=size=1280x720:rate=25
+      -c:v libx264 -preset veryfast -tune zerolatency -g 25 -bf 0 -pix_fmt yuv420p
+      -f rtsp -rtsp_transport tcp rtsp://rtsp-sim:8554/cam-open
+
+  rtsp-feed-auth:
+    <<: *feeder
+    command: >-
+      -nostdin -loglevel warning -re -f lavfi -i testsrc2=size=1280x720:rate=25
+      -c:v libx264 -preset veryfast -tune zerolatency -g 25 -bf 0 -pix_fmt yuv420p
+      -f rtsp -rtsp_transport tcp rtsp://rtsp-sim:8554/cam-auth
+
+networks:
+  dev-host: {}

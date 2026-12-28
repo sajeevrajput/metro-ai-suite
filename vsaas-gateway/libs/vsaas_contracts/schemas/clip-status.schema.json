@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "State of the clip recorded for one event.",
+  "properties": {
+    "camera_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "clip_end_ts": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clip End Ts"
+    },
+    "clip_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._:-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clip Id"
+    },
+    "clip_start_ts": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clip Start Ts"
+    },
+    "closed_by": {
+      "anyOf": [
+        {
+          "enum": [
+            "analytics",
+            "timeout"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Closed By"
+    },
+    "end_ts": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "End Ts"
+    },
+    "event_id": {
+      "maxLength": 36,
+      "title": "Event Id",
+      "type": "string"
+    },
+    "partial": {
+      "default": false,
+      "title": "Partial",
+      "type": "boolean"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "history_unavailable",
+            "capacity_exhausted",
+            "storage_full",
+            "stream_not_ready",
+            "recording_lost",
+            "finalize_timeout",
+            "sm_unreachable",
+            "retries_exhausted"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "start_ts": {
+      "format": "date-time",
+      "title": "Start Ts",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "recording",
+        "saved",
+        "failed"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "camera_id",
+    "status",
+    "start_ts"
+  ],
+  "title": "ClipStatus",
+  "type": "object"
+}

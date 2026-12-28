@@ -1,0 +1,96 @@
+{
+  "$defs": {
+    "CameraConfig": {
+      "additionalProperties": false,
+      "description": "One camera. `buffer_length_sec` None means the service default.",
+      "properties": {
+        "buffer_length_sec": {
+          "anyOf": [
+            {
+              "maximum": 300,
+              "minimum": 5,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Buffer Length Sec"
+        },
+        "camera_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "credential_ref": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Credential Ref"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "sensor_device_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9._:\\-]{1,256}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sensor Device Id"
+        },
+        "source_uri": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Source Uri",
+          "type": "string"
+        }
+      },
+      "required": [
+        "camera_id",
+        "source_uri"
+      ],
+      "title": "CameraConfig",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Content of `cameras.yaml`.",
+  "properties": {
+    "cameras": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CameraConfig"
+      },
+      "maxItems": 256,
+      "title": "Cameras",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "CamerasFile",
+  "type": "object"
+}

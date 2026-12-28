@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Runtime stack of the VSaaS Gateway edge (edge LLD section 13). Services are added phase by
+# phase (section 20). Needs .env (make env) and secrets/ (make secrets).
+name: vsaas-gateway
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  mqtt-broker:
+    image: ${MOSQUITTO_IMAGE:?set MOSQUITTO_IMAGE in .env}
+    <<: *hardening
+    user: "1883:1883"
+    volumes:
+      - ./config/mosquitto:/mosquitto/config:ro
+      - ./secrets/mosquitto/passwd:/mosquitto/secrets/passwd:ro
+      - broker-data:/mosquitto/data
+    networks: [edge-internal]
+
+  stream-manager:
+    image: ${STREAM_MANAGER_IMAGE:?set STREAM_MANAGER_IMAGE in .env to a pinned version}
+    <<: *hardening
+    shm_size: ${STREAM_MANAGER_SHM_SIZE:-1g}
+    tmpfs: [/tmp]
+    volumes: [sm-data:/data]
+    networks: [edge-internal, camera-net] # no published port (KI-6)
+
+networks:
+  edge-internal: { internal: true }
+  camera-net: {}
+
+volumes:
+  broker-data: {}
+  sm-data: {}

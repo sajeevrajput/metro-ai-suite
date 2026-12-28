@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Dev-only RTSP camera simulator (edge LLD 20.3). scripts/setup-secrets.sh --dev renders this
+# template into secrets/rtsp-sim/mediamtx.yml with the hashed viewer password.
+#   cam-open: readable without credentials
+#   cam-auth: needs the viewer credential from secrets/cameras/cam-auth.json (spike S2)
+logLevel: info
+api: false
+metrics: false
+pprof: false
+playback: false
+rtsp: true
+rtmp: false
+hls: false
+webrtc: false
+srt: false
+moq: false
+
+authMethod: internal
+authInternalUsers:
+  # The feeders publish without credentials; acceptable for a simulator on camera-net only.
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: publish
+      - action: read
+        path: cam-open
+  - user: __VIEWER_USER__
+    pass: __VIEWER_PASS_SHA256__
+    ips: []
+    permissions:
+      - action: read
+        path: cam-auth
+
+paths:
+  cam-open: {}
+  cam-auth: {}

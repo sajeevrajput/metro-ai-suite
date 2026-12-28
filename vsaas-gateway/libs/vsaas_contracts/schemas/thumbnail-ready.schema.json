@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A thumbnail for the event was written to the thumbnails volume.",
+  "properties": {
+    "camera_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "event_id": {
+      "maxLength": 36,
+      "title": "Event Id",
+      "type": "string"
+    },
+    "frame_ts": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Frame Ts"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "thumbnail_file": {
+      "title": "Thumbnail File",
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_id",
+    "camera_id",
+    "thumbnail_file"
+  ],
+  "title": "ThumbnailReady",
+  "type": "object"
+}

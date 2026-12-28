@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Secrets and local configuration (edge LLD 13, 17)
+secrets/
+.env
+config/cameras/cameras.yaml
+
+# State
+*.db
+*.db-shm
+*.db-wal
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

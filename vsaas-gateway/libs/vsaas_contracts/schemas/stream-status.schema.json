@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "State of a camera's Stream Manager stream, as seen by the Event Clipper.",
+  "properties": {
+    "camera_id": {
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "title": "Camera Id",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "enum": [
+            "credentials_missing",
+            "registration_failed",
+            "unreachable"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "since": {
+      "format": "date-time",
+      "title": "Since",
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "registering",
+        "buffering",
+        "failed",
+        "disabled"
+      ],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": [
+    "camera_id",
+    "state",
+    "since"
+  ],
+  "title": "StreamStatus",
+  "type": "object"
+}

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Example camera list (edge LLD 4.1). Written by the provisioning component in a real
+# deployment; copy to cameras.yaml only for manual tests. Never put credentials here.
+schema_version: 1
+cameras:
+  - camera_id: cam-lobby-01
+    source_uri: rtsp://10.20.0.21:554/stream1
+    credential_ref: cam-lobby-01
+    sensor_device_id: network-camera-10.20.0.21-80
+    buffer_length_sec: 30
+    enabled: true
+  - camera_id: cam-door-02
+    source_uri: rtsp://10.20.0.22:554/stream1
+    credential_ref: cam-door-02

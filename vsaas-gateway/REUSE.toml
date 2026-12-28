@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+version = 1
+
+[[annotations]]
+path = ["libs/vsaas_contracts/schemas/*.json", "uv.lock", "**/*.md"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "(C) 2026 Intel Corporation"
+SPDX-License-Identifier = "Apache-2.0"

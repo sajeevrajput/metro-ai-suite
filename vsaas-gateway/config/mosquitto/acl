@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Topic ACL (edge LLD 8.6). Only the Event Clipper publishes clips, thumbnails and stream status.
+
+user analytics-app
+topic write analytics/v1/+/events
+
+user event-clipper
+topic read analytics/v1/+/events
+topic write clips/v1/+/status
+topic write thumbnails/v1/+
+topic write streams/v1/+/status
+topic write health/v1/event-clipper
+
+user provisioner
+topic read streams/v1/+/status
+
+user uplink-agent
+topic read analytics/v1/+/events
+topic read clips/v1/+/status
+topic read thumbnails/v1/+
+topic read streams/v1/+/status
+topic read health/v1/#

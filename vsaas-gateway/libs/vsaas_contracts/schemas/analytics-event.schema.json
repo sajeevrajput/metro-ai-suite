@@ -1,0 +1,276 @@
+{
+  "$defs": {
+    "EventEnd": {
+      "additionalProperties": false,
+      "description": "An event with a duration has finished; same `event_id` as its start.",
+      "properties": {
+        "camera_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "end_ts": {
+          "format": "date-time",
+          "title": "End Ts",
+          "type": "string"
+        },
+        "event_id": {
+          "maxLength": 36,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "phase": {
+          "const": "end",
+          "title": "Phase",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "camera_id",
+        "phase",
+        "end_ts"
+      ],
+      "title": "EventEnd",
+      "type": "object"
+    },
+    "EventInstant": {
+      "additionalProperties": false,
+      "description": "A point-in-time event without a duration.",
+      "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Attributes",
+          "type": "object"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Normalised [x, y, w, h]",
+          "title": "Bbox"
+        },
+        "camera_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "event_id": {
+          "maxLength": 36,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "phase": {
+          "const": "instant",
+          "title": "Phase",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "type": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "camera_id",
+        "phase",
+        "type",
+        "ts"
+      ],
+      "title": "EventInstant",
+      "type": "object"
+    },
+    "EventStart": {
+      "additionalProperties": false,
+      "description": "An event with a duration has begun.",
+      "properties": {
+        "attributes": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "title": "Attributes",
+          "type": "object"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "maxItems": 4,
+              "minItems": 4,
+              "prefixItems": [
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Normalised [x, y, w, h]",
+          "title": "Bbox"
+        },
+        "camera_id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Camera Id",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "event_id": {
+          "maxLength": 36,
+          "title": "Event Id",
+          "type": "string"
+        },
+        "phase": {
+          "const": "start",
+          "title": "Phase",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "start_ts": {
+          "format": "date-time",
+          "title": "Start Ts",
+          "type": "string"
+        },
+        "type": {
+          "maxLength": 64,
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)*$",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "camera_id",
+        "phase",
+        "type",
+        "start_ts"
+      ],
+      "title": "EventStart",
+      "type": "object"
+    },
+    "JsonValue": {}
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "end": "#/$defs/EventEnd",
+      "instant": "#/$defs/EventInstant",
+      "start": "#/$defs/EventStart"
+    },
+    "propertyName": "phase"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/EventStart"
+    },
+    {
+      "$ref": "#/$defs/EventEnd"
+    },
+    {
+      "$ref": "#/$defs/EventInstant"
+    }
+  ],
+  "title": "analytics-event"
+}
