@@ -13,6 +13,7 @@
         {
           "enum": [
             "credentials_missing",
+            "credentials_unsupported",
             "registration_failed",
             "unreachable"
           ],

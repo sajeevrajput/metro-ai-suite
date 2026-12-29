@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Never send secrets or local state into an image build.
+secrets/
+.env
+config/cameras/cameras.yaml
+**/*.db
+**/*.db-*
+
+.venv/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.git/
+
+docs/
+**/tests/

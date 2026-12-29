@@ -4,7 +4,7 @@
 # Virtual workspace root: shared tooling for the edge packages (edge LLD section 20.1).
 
 [tool.uv.workspace]
-members = ["libs/*"]
+members = ["libs/*", "services/*"]
 
 [dependency-groups]
 dev = [
@@ -27,7 +27,7 @@ select = ["E", "W", "F", "I", "B", "UP", "S", "SIM", "RUF", "N", "PT"]
 "**/tests/**" = ["S101"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["vsaas_contracts"]
+known-first-party = ["vsaas_contracts", "event_clipper"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -39,10 +39,13 @@ init_forbid_extra = true
 init_typed = true
 
 [tool.pytest.ini_options]
-testpaths = ["libs"]
-addopts = "--import-mode=importlib -ra --strict-markers"
+testpaths = ["libs", "services"]
+pythonpath = ["services/event_clipper/tests"]
+addopts = "--import-mode=importlib -ra --strict-markers -m 'not integration'"
+markers = ["integration: needs the running dev stack (make dev-up); run with make test-integration"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore:The anyio.abc.BlockingPortal alias is deprecated:DeprecationWarning"]
 
 [tool.bandit]
 exclude_dirs = ["tests"]

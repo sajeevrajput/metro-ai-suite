@@ -2,8 +2,8 @@
 
 | Field        | Value                                             |
 |--------------|---------------------------------------------------|
-| Status       | Draft v0.2                                        |
-| Last updated | 2026-12-24                                        |
+| Status       | Draft v0.3                                        |
+| Last updated | 2026-12-29                                        |
 | Parent       | [vsaas_gateway.md](vsaas_gateway.md) (v0.19)      |
 | Scope        | Event Clipper ↔ Stream Manager, camera provisioning and credentials (milestone M1) |
 
@@ -163,23 +163,26 @@ flowchart LR
 | Retention janitor | Deletes old recordings and thumbnails (section 11) |
 | HTTP | Health and metrics for Docker and the Device Agent |
 
-Code layout:
+Code layout (P1 modules exist; P2/P3 modules are marked):
 
 ```
 services/event_clipper/src/event_clipper/
-  main.py          # starts the tasks, signal handling
-  config.py        # env + cameras.yaml (Pydantic), file watch
-  credentials.py   # per-camera secret files, cred_version hash (section 17)
-  contracts.py     # re-exports vsaas_contracts models
-  mqtt_consumer.py
-  publisher.py
-  store.py         # SQLite access, schema migrations
+  main.py          # wiring, task supervision, SIGTERM/SIGINT stop, SIGHUP re-reads the camera list
+  settings.py      # environment variables (4.2), validated
+  cameras.py       # cameras.yaml load + hash watch, CIDR check, keeps the last valid list
+  credentials.py   # credential file check, cred_version (section 17)
   sm_client.py     # httpx client, SMError(status, code, detail)
-  supervisor.py
-  reconciler.py    # state machine
-  thumbnailer.py
-  janitor.py
-  health.py
+  reconcile.py     # stream rules of section 5 as pure functions
+  supervisor.py    # reconcile loop: SM calls, state commits
+  store.py         # SQLite access, schema migrations, outbox
+  mqtt.py          # paho-mqtt in its own thread, bridged to asyncio
+  publisher.py     # outbox publisher
+  health.py        # /healthz, /readyz, health topic
+  logs.py          # JSON logs
+  mqtt_consumer.py # P2
+  reconciler.py    # P2: event state machine
+  thumbnailer.py   # P3
+  janitor.py       # P3
 ```
 
 Concurrency rules:
@@ -248,7 +251,7 @@ The `cameras` directory is mounted (not the single file), because the provisioni
 | `THUMB_DIR` | `/thumbs` | Thumbnails volume (read-write here only) |
 | `THUMB_MAX_BYTES` | `1048576` | Rejects bigger frames |
 | `STATE_DB` | `/var/lib/event-clipper/state.db` | SQLite file |
-| `HEALTH_PORT` | `8081` | Internal only |
+| `HEALTH_HOST` / `HEALTH_PORT` | `127.0.0.1` / `8081` | Health endpoints; localhost until the Device Agent needs them (P1 decision D6) |
 | `LOG_LEVEL` | `INFO` | |
 
 ---
@@ -508,7 +511,7 @@ Topic `thumbnails/v1/{camera_id}`, QoS 1: `{ "schema_version": 1, "event_id": ".
 
 ### 8.4 Output: stream status (new)
 
-Topic `streams/v1/{camera_id}/status`, QoS 1, **retained**: `{ "schema_version": 1, "camera_id": "...", "state": "buffering", "since": "...", "reason": null }`. States: `registering`, `buffering`, `failed`, `disabled`. `reason` with `failed`: `credentials_missing`, `registration_failed`, `unreachable`. The provisioning component reads this topic to verify a new camera (16.6). For a removed camera the Event Clipper publishes `disabled` and then clears the retained message.
+Topic `streams/v1/{camera_id}/status`, QoS 1, **retained**: `{ "schema_version": 1, "camera_id": "...", "state": "buffering", "since": "...", "reason": null }`. States: `registering`, `buffering`, `failed`, `disabled`. `reason` with `failed`: `credentials_missing`, `credentials_unsupported` (the camera has a credential but SM accepts none, O15), `registration_failed`, `unreachable`. The provisioning component reads this topic to verify a new camera (16.6). For a removed camera the Event Clipper publishes `disabled` and then clears the retained message.
 
 ### 8.5 Output: health
 
@@ -553,11 +556,13 @@ CREATE TABLE streams (
   source_uri       TEXT NOT NULL,      -- the URI we registered, never with credentials (SM does not return it)
   cred_version     TEXT,               -- short hash of the credential file; a change triggers re-registration
   buffer_length    INTEGER NOT NULL,
-  state            TEXT NOT NULL,      -- registering | buffering | failed | disabled
+  state            TEXT NOT NULL,      -- registering | buffering | failed | disabled (last published)
+  reason           TEXT,               -- with failed (8.4)
+  since            INTEGER NOT NULL,   -- when state / reason last changed
   buffering_since  INTEGER,
-  last_error       TEXT,
-  backoff_ms       INTEGER NOT NULL DEFAULT 2000,
-  next_check_at    INTEGER NOT NULL
+  last_error       TEXT,               -- SM error code only, never SM free text
+  backoff_ms       INTEGER NOT NULL,   -- 2 s doubling to 60 s
+  next_attempt_at  INTEGER NOT NULL    -- earliest next registration
 );
 
 CREATE TABLE events (
@@ -665,9 +670,11 @@ The Uplink Agent may still ask for a deleted clip; it gets `404` and reports `un
 
 | Endpoint | Meaning |
 |----------|---------|
-| `/healthz` | Process and loops alive |
-| `/readyz` | MQTT connected, SQLite writable, SM reachable in the last 30 s |
-| `/metrics` | Prometheus text (OpenTelemetry later, parent section 11) |
+| `/healthz` | Process and loops alive (each loop beat within 60 s) |
+| `/readyz` | MQTT connected, SQLite writable, SM reachable in the last 30 s, loops alive |
+| `/metrics` | Prometheus text (OpenTelemetry later, parent section 11). P3 |
+
+Health topic problem codes (P1): `cameras_file_missing`, `cameras_reload_failed`, `sm_unreachable` (only after the first SM call), `database_error`, `loop_stalled`. Status `online` without problems, `degraded` with problems, `offline` as Last Will and on shutdown.
 
 Metrics:
 
@@ -1146,13 +1153,13 @@ Do not confuse **Sensor Manager** (edge-ai-libraries; discovers cameras, ONVIF/U
 
 ### 19.6 Status
 
-Done: LLD sections 1, 2.1, 3, 4, 5, 8.4, 8.6, 9, 10, 13, 14, 15 updated; sections 16–18 added; open items O9–O14 added. 2026-12-28: P0 implemented (20.3 status), spikes S1–S3 done, sections 2, 8.1, 13, 14 updated with the results.
+Done: LLD sections 1, 2.1, 3, 4, 5, 8.4, 8.6, 9, 10, 13, 14, 15 updated; sections 16–18 added; open items O9–O14 added. 2026-12-28: P0 implemented (20.3 status), spikes S1–S3 done, sections 2, 8.1, 13, 14 updated with the results. 2026-12-29: P1 implemented (20.4 status); sections 3, 4.2, 8.4, 9, 12 updated; Event Clipper README in `services/event_clipper/`.
 
-Not done: the parent `vsaas_gateway.md` is **not** updated (it still has ADR-030, KI-7 "no credentials in RTSP URLs", I22 relay and R8 in their old form, and the invalid example ULID `01JEXAMPLEULID000000000000`; the ADR numbers 031–033 are local to this file); no Event Clipper or provisioning code yet; no CI workflow; `jira_tasks.md` has no tasks for provisioning, credentials or the security tests; no threat-model entry for the Console → provisioning boundary. **Decision needed: O15** (SM credential support or relay).
+Not done: the parent `vsaas_gateway.md` is **not** updated (it still has ADR-030, KI-7 "no credentials in RTSP URLs", I22 relay and R8 in their old form, and the invalid example ULID `01JEXAMPLEULID000000000000`; the ADR numbers 031–033 are local to this file); Event Clipper P2/P3 and provisioning not implemented yet; no CI workflow; `jira_tasks.md` has no tasks for provisioning, credentials or the security tests; no threat-model entry for the Console → provisioning boundary. **Decision needed: O15** (SM credential support or relay).
 
 ### 19.7 Suggested next steps
 
-Implementation follows the phases in section 20; start with P0. The items below are the non-code follow-ups.
+Implementation follows the phases in section 20; P0 and P1 are done, P2 is next (P4 can start in parallel). The items below are the non-code follow-ups.
 
 1. Ask the Stream Manager team the O9 questions (credential form, logging and persistence, RTSPS, distinct authentication failure).
 2. Decide O10: can the Analytics App follow the shared files, or is a launcher needed?
@@ -1283,6 +1290,32 @@ Tests:
 Exit: supervision runs 24 h on the dev stack with stable memory and correct status messages.
 
 Security items: 3 (Event Clipper side), 4, 5, 8.
+
+**Status (2026-12-29): implemented; the 24 h soak run is still open.**
+
+Decisions taken for P1:
+
+| # | Decision |
+|---|----------|
+| D1 | Health HTTP server: Starlette + uvicorn (uvicorn's signal capture disabled; the service handles signals) |
+| D2 | Settings: plain Pydantic model filled from the environment; no pydantic-settings |
+| D3 | Camera with a credential while SM accepts none: no registration, state `failed` with the new reason `credentials_unsupported` (contract change in `vsaas_contracts`) |
+| D4 | Missing `cameras.yaml` at start: run without cameras, problem `cameras_file_missing`. Invalid file at start: exit code 2 |
+| D5 | Dockerfile in P1 (`services/event_clipper/Dockerfile`, UID 10001, base image pinned by digest, uv from a pinned image); Trivy and the rest of the hardening review stay in P3 |
+| D6 | Health endpoints bound to 127.0.0.1 |
+| D7 | A camera outside `CAMERA_ALLOWED_CIDRS` rejects the whole reload |
+| D8 | Dev camera list `config/cameras/cameras.dev.yaml`, installed by `make dev-cameras` |
+
+As built:
+
+- State mapping: SM `connecting` / `reconnecting` → `registering`; `buffering` → `buffering`; `failed` → stream deleted, state `failed` / `unreachable`, re-registered after the backoff. A POST refused by SM (4xx except `409 stream_exists`) → `failed` / `registration_failed`. SM unreachable or 5xx → published state unchanged, retry with backoff, health `sm_unreachable`.
+- While a camera is `failed`, retries do not flip it back to `registering`, so the status does not flap.
+- A stream for a camera with no stored row (state lost) is replaced, because its address is unknown.
+- Removed camera: streams deleted, `disabled` published, then the retained message cleared and the row dropped (next cycle).
+- The camera list is checked every `CAMERAS_WATCH_SEC` in its own loop; a change wakes the supervisor at once.
+- Credentials are read only to compute `cred_version`; with `credentials_unsupported` the password is never sent anywhere.
+- Tests: 67 unit tests (reconcile rules table-driven, SM client against `httpx.MockTransport`, store atomicity, outbox order, health, canary password absent from logs, SQLite and MQTT payloads) and 5 integration tests against the dev stack (`make test-integration`: states, disable / enable, removal clears the retained status, feeder outage recovers, invalid list rejected). Also checked by hand: a clipper restart does not re-register streams; with the broker stopped a camera change is queued and published after the reconnect.
+- Known limits: after a broker restart paho reconnects with a delay of up to 30 s; status messages wait in the outbox meanwhile. `409 stream_exists` after a lost POST response leads to one delete and re-register.
 
 ### 20.5 P2 – Event Clipper: recording lifecycle
 

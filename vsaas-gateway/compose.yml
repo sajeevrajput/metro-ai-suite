@@ -30,6 +30,41 @@ services:
     volumes: [sm-data:/data]
     networks: [edge-internal, camera-net] # no published port (KI-6)
 
+  event-clipper:
+    build:
+      context: .
+      dockerfile: services/event_clipper/Dockerfile
+    image: vsaas/event-clipper:${VSAAS_TAG:?set VSAAS_TAG in .env}
+    <<: *hardening
+    user: "10001:10001"
+    # Group that may read secrets/cameras/ (edge LLD 17); defaults to the service's own group.
+    group_add: ["${VSAAS_CRED_GID:-10001}"]
+    environment:
+      MQTT_HOST: mqtt-broker
+      MQTT_PASSWORD_FILE: /run/secrets/event_clipper_mqtt
+      SM_URL: http://stream-manager:8080/v1
+      CAMERAS_FILE: /etc/vsaas/cameras/cameras.yaml
+      CAMERA_CREDENTIALS_DIR: /run/camera-credentials
+      CAMERA_ALLOWED_CIDRS: ${CAMERA_ALLOWED_CIDRS:-}
+      SM_BUFFER_LENGTH_SEC: ${SM_BUFFER_LENGTH_SEC:-30}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - clipper-state:/var/lib/event-clipper
+      - ./config/cameras:/etc/vsaas/cameras:ro # directory, so atomic renames are seen
+      - ./secrets/cameras:/run/camera-credentials:ro
+    tmpfs: [/tmp]
+    secrets: [event_clipper_mqtt]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/healthz', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks: [edge-internal]
+
 networks:
   edge-internal: { internal: true }
   camera-net: {}
@@ -37,3 +72,8 @@ networks:
 volumes:
   broker-data: {}
   sm-data: {}
+  clipper-state: {}
+
+secrets:
+  event_clipper_mqtt:
+    file: ./secrets/mqtt/event-clipper

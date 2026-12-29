@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+# Camera list for the dev stack (make dev-cameras copies it to cameras.yaml).
+# The hosts are the RTSP simulator in compose.dev.yml.
+schema_version: 1
+cameras:
+  - camera_id: cam-open
+    source_uri: rtsp://rtsp-sim:8554/cam-open
+  - camera_id: cam-auth
+    source_uri: rtsp://rtsp-sim:8554/cam-auth
+    credential_ref: cam-auth

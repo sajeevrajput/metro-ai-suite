@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "event-clipper"
+version = "0.1.0"
+description = "Keeps Stream Manager streams in line with the camera list and records event clips"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = [
+  "vsaas-contracts",
+  "httpx>=0.28,<1",
+  "paho-mqtt>=2.1,<3",
+  "starlette>=0.46,<1",
+  "uvicorn>=0.34,<1",
+]
+
+[project.scripts]
+event-clipper = "event_clipper.main:main"
+
+[tool.uv.sources]
+vsaas-contracts = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"

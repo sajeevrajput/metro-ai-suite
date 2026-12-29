@@ -12,7 +12,10 @@ from vsaas_contracts.common import CameraId, ContractError, ContractModel, UtcTi
 MAX_STREAM_STATUS_BYTES: Final = 4096
 
 StreamState = Literal["registering", "buffering", "failed", "disabled"]
-StreamFailReason = Literal["credentials_missing", "registration_failed", "unreachable"]
+# credentials_unsupported: the camera has a credential but Stream Manager accepts none (O15)
+StreamFailReason = Literal[
+    "credentials_missing", "credentials_unsupported", "registration_failed", "unreachable"
+]
 
 
 class StreamStatus(ContractModel):
